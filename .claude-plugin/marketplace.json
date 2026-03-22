@@ -1,0 +1,21 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "ellyseum-claude-total-recall",
+  "description": "Eidetic memory - injects knowledge map from memory files on session start",
+  "owner": {
+    "name": "Ellyseum",
+    "email": "jocelyn@ellyseum.dev"
+  },
+  "plugins": [
+    {
+      "name": "claude-total-recall",
+      "description": "Eidetic memory - injects knowledge map from memory files on session start",
+      "version": "1.0.0",
+      "author": {
+        "name": "Ellyseum",
+        "email": "jocelyn@ellyseum.dev"
+      },
+      "source": "./"
+    }
+  ]
+}

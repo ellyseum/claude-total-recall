@@ -4,6 +4,12 @@
     "SessionStart": [{
       "matcher": "startup|resume|compact",
       "hooks": [{ "type": "command", "command": "${CLAUDE_PLUGIN_ROOT}/hooks/session-start.sh", "timeout": 15 }]
-    }]
+    }],
+    "PreToolUse": [
+      {
+        "matcher": "Skill",
+        "hooks": [{ "type": "command", "command": "${CLAUDE_PLUGIN_ROOT}/hooks/skill-hook.sh", "timeout": 15 }]
+      }
+    ]
   }
 }
