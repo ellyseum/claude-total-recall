@@ -1,46 +1,52 @@
 ---
 name: total-recall
-description: Display the memory file knowledge map as a tree with topics, summaries, and last-updated dates
+description: Display the cached knowledge map as a visual tree with last-updated dates
 ---
 
 # /total-recall
 
-Print the project's memory file index as a visual tree.
+Print the cached knowledge map as a visual tree. This reads the CACHE, not the source files. If the cache doesn't exist, tell the user to run `/total-recall-update`.
 
 ## Instructions
 
-1. Find the auto-memory directory for this project:
+1. Run this single bash command to get everything needed:
    ```bash
    PROJECT_HASH=$(echo -n "$PWD" | tr '/' '-')
    MEMORY_DIR="$HOME/.claude/projects/$PROJECT_HASH/memory"
+   CACHE="$MEMORY_DIR/.knowledge-map.cache"
+   COUNT="$MEMORY_DIR/.knowledge-map.count"
+   if [ ! -f "$CACHE" ]; then echo "NO_CACHE"; exit 0; fi
+   echo "COUNT:$(cat "$COUNT")"
+   echo "CACHE_AGE:$(( ($(date +%s) - $(stat -c '%Y' "$CACHE")) / 60 ))m"
+   # Get mtimes for all memory files in one stat call
+   for f in "$MEMORY_DIR"/*.md; do
+     [ "$(basename "$f")" = "MEMORY.md" ] && continue
+     name=$(basename "$f" .md)
+     mtime=$(stat -c '%Y' "$f")
+     age=$(( ($(date +%s) - mtime) / 86400 ))
+     if [ $age -gt 0 ]; then echo "MTIME:$name|${age}d"
+     else
+       hours=$(( ($(date +%s) - mtime) / 3600 ))
+       if [ $hours -gt 0 ]; then echo "MTIME:$name|${hours}h"
+       else echo "MTIME:$name|$(( ($(date +%s) - mtime) / 60 ))m"; fi
+     fi
+   done
+   echo "---"
+   cat "$CACHE"
    ```
 
-2. For each `.md` file in the directory (skip MEMORY.md):
-   - Get the filename (without .md)
-   - Get the file's last modified date: `stat -c '%Y' "$file"` → format as relative ("2d ago", "5h ago")
-   - Read the first `## ` header as the primary topic
-   - Read the frontmatter `description:` field if present (first 80 chars)
-   - If no description, use the first non-empty, non-header, non-frontmatter line (first 80 chars)
+2. If output is `NO_CACHE`: print "No knowledge map cache found. Run `/total-recall-update` to build it." and stop.
 
-3. Print as a tree:
+3. Parse the output. For each line in the cache (`filename: header1, header2, ...`), match it with the MTIME line for that filename to get the age.
 
-```
-MEMORY.md (index)
-├── acp-spec.md (2d ago)
-│   ACP spec - parser, renderer, variables, types
-│   Sections: Versions, Spec Format, Key Files, Variable Resolution
-├── colony.md (5h ago)
-│   Colony DO, storage, guard chain, MCP
-│   Sections: Status, Stack, Cloudflare Resources, Critical Gotchas
-├── voice.md (1d ago)
-│   Voice system - Colony pipeline, streaming, scaling
-│   Sections: Architecture, Phase 5, Phase 5b, Product Vision
-└── ... (N total files)
-```
+4. Format as a tree. Keep it compact - one line per file, max 60 chars for the header list:
+   ```
+   MEMORY.md (index)
+   ├── colony.md (11d)  Status, Stack, CF Resources, Gotchas
+   ├── voice.md (5d)  Architecture, Phase 5, Streaming Pipeline
+   └── workflow.md (16d)  Topology, Dependency Graph, Testing
 
-4. At the bottom, print:
-   - Total file count
-   - Cache status (fresh/stale + path)
-   - Total estimated tokens if all files were loaded
+   80 files | cache: 0m old
+   ```
 
-5. Use the Read tool to read the files, not bash cat/head. Format the output with proper tree characters (├── │ └──). Keep descriptions to one line max.
+5. Do NOT read any memory files. Do NOT use the Read tool. Do NOT use the Explore agent. This is a cache display command, not a research command. One Bash call, then format the output as text.
