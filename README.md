@@ -1,6 +1,8 @@
 # claude-total-recall
 
-Eidetic memory for Claude Code sessions. Scans all memory files on session start and injects a knowledge map so Claude knows *what's in each file* without reading them all.
+[![quality](https://github.com/ellyseum/claude-total-recall/actions/workflows/quality.yml/badge.svg)](https://github.com/ellyseum/claude-total-recall/actions/workflows/quality.yml) [![license](https://img.shields.io/github/license/ellyseum/claude-total-recall)](LICENSE)
+
+A Claude Code plugin that scans a project's memory files at session start and injects a map of the `##` headers in each file, so Claude knows what every memory file covers before it reads any of them.
 
 ## The Problem
 
@@ -19,34 +21,43 @@ When you mention "event routing," Claude immediately knows to `Read honeycomb.md
 
 ## Install
 
+Requires `bash`, `node` and `jq` on the PATH.
+
 ```bash
-# Clone into your plugins directory
-cd ~/projects
-git clone https://github.com/your-org/claude-total-recall.git
-
-# Add to Claude Code plugin discovery (or manually add to settings)
+claude plugin marketplace add ellyseum/claude-total-recall
+claude plugin install claude-total-recall@ellyseum-claude-total-recall
 ```
-
-Claude Code auto-discovers plugins in `~/projects/claude-*/`.
 
 ## How It Works
 
-1. **SessionStart** fires (also on resume and compaction)
-2. Hook scans `$PWD/.context/memory/*.md` (brain-surgery path) or auto-memory path
-3. Extracts `##` headers from each file (topic-level signals)
-4. Caches the result (~3.5K tokens for 80 files)
-5. Injects as `additionalContext` - Claude sees the knowledge map immediately
+1. **SessionStart** fires on startup, resume and compaction.
+2. The hook locates the project's auto-memory directory, `~/.claude/projects/<working directory with / replaced by ->/memory/`.
+3. It extracts up to eight `##` headers from each `*.md` file in that directory (`MEMORY.md` excluded).
+4. It caches the result in that directory as `.knowledge-map.cache`.
+5. It injects the map as `additionalContext`, so Claude sees it immediately.
+
+On first run it also prepends a one-line pointer to `MEMORY.md` telling Claude to consult the injected map.
+
+## Skills
+
+| Skill | What it does |
+|---|---|
+| `total-recall` | Displays the knowledge map as a tree |
+| `total-recall-update` | Rebuilds the knowledge map cache |
+| `total-recall-load` | Loads every memory file into context, for planning sessions |
 
 ## Cost
 
-~3,500 tokens per session. That's 0.35% of a 1M context window. The tradeoff: slightly less context space for dramatically better file selection when memory matters.
+About 3,500 tokens per session for 80 files, 0.35% of a 1M-token context window. The tradeoff is slightly less context space for better file selection when memory matters.
 
 ## Cache
 
-Results are cached at `~/.claude/claude-total-recall/knowledge-map.txt`. Cache rebuilds when any memory file is newer than the cache. First run scans all files (~200ms for 80 files). Cached runs read one file (~1ms).
+The cache rebuilds when any memory file is newer than it. A first run scans every file (about 200 ms for 80 files); cached runs read one file (about 1 ms).
 
 ## Works With
 
-- **brain-surgery**: If `.context/memory/` exists (symlinked from auto-memory), uses that
-- **Any project**: Falls back to Claude Code's auto-memory directory
-- **Multiple projects**: Cache is per-invocation (uses `$PWD` to find memory dir)
+[claude-brain-surgery](https://github.com/ellyseum/claude-brain-surgery): when the auto-memory directory is a symlink to `.context/memory/`, the hook follows it.
+
+---
+
+By [ellyseum](https://github.com/ellyseum). This repository does not accept outside contributions; issues are welcome.

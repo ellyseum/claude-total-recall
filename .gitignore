@@ -1,0 +1,11 @@
+.DS_Store
+.claude/
+.cursor/
+.cursorrules
+CLAUDE.md
+AGENTS.md
+GEMINI.md
+.context/
+.github/copilot-instructions.md
+plans/
+docs/superpowers/
